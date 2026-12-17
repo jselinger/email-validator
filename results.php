@@ -36,7 +36,7 @@ function render_detail($detail): string {
     return $html.'<details><summary>Raw details</summary><pre>'.h(json_encode($detail,JSON_PRETTY_PRINT|JSON_INVALID_UTF8_SUBSTITUTE)).'</pre></details>';
 }
 if ($r['results']) {
-    $checks=json_decode($r['results'],true) ?: [];
+    $checks=ev_report_enrich(json_decode($r['results'],true) ?: []);
     $groups=[]; foreach ($checks as $c) $groups[ev_report_group($c['name'])][]=$c;
     echo '<div class="summary">';
     foreach (['SPF','DKIM','DMARC','ARC'] as $method) {
@@ -50,24 +50,28 @@ if ($r['results']) {
     if ($recs) { echo '<h2>Recommendations</h2><ul>'; foreach ($recs as $rec) echo '<li>'.h($rec).'</li>'; echo '</ul>'; }
     foreach (['Authentication','Sending server and delivery','Spam and reputation','Domain security','Additional headers'] as $group) {
         if (empty($groups[$group])) continue;
-        echo $group==='Additional headers'?'<details><summary>Additional headers</summary>':'<h2>'.h($group).'</h2>';
+        echo '<details class="report-group"><summary>'.h($group).'</summary>'; 
         $rows=$groups[$group];
         if ($group==='Sending server and delivery') { $hops=array_values(array_filter($rows,fn($c)=>$c['name']==='Delivery hop')); $rows=array_merge(array_reverse($hops),array_values(array_filter($rows,fn($c)=>$c['name']!=='Delivery hop'))); }
         if ($group==='Sending server and delivery' && !empty($hops)) { echo '<ol class="deliverypath">'; $previous=null; $first=null; $last=null; foreach (array_reverse($hops) as $hop) {
             $d=$hop['detail']; $t=isset($d['timestamp_utc'])?strtotime($d['timestamp_utc']):false;
             $delta=$t!==false && $previous!==null?$t-$previous:null;
-            echo '<li>'.h($d['from']??'?').' → '.h($d['by']??'?').' <small>'.h($hop['source']).' | '.h($d['timestamp_utc']??'Time unavailable').' | '.h(isset($d['tls'])?'TLS '.$d['tls']:'TLS unknown').($delta!==null?' | '.h($delta.' sec'.($delta<0?' (clock discrepancy)':'')):'').'</small></li>';
+            echo '<li>'.h($d['from']??'?').' → '.h($d['by']??'?').' <small>'.h($hop['source']).' | '.h($d['timestamp_utc']??'Time unavailable').' | '.h(isset($d['tls'])?'TLS '.$d['tls']:'TLS unknown').($delta!==null?' | '.h($delta.' sec'.($delta<0?' (clock discrepancy)':'')):'').'</small><details><summary>Hop details</summary>'.render_detail($d).'</details></li>';
             if ($t!==false) { $first??=$t; $last=$t; } $previous=$t===false?null:$t;
         } if ($first!==null && $last!==null) echo '<li>Reported elapsed time: '.h($last-$first).' seconds (header timestamps)</li>'; echo '</ol>'; }
-        $seenAuth=[];
+        $seenAuth=[]; $microsoftOpen=false;
         foreach ($rows as $c) {
+            if ($c['name']==='Delivery hop') continue;
+            if ($c['name']==='Microsoft 365 antispam' && !$microsoftOpen) { echo '<details><summary>Microsoft 365 filtering stages</summary>'; $microsoftOpen=true; }
+            if ($c['name']!=='Microsoft 365 antispam' && $microsoftOpen) { echo '</details>'; $microsoftOpen=false; }
             echo '<section class="check"><div class="checkhead"><strong>'.h($c['name']).'</strong> — <strong class="'.h(strtolower($c['status'])).'">'.h($c['status']).'</strong></div><small>'.h($c['source']).'</small>';
             if ($group==='Additional headers' || $c['name']==='Delivery hop' || str_starts_with($c['name'],'x-')) echo '<details><summary>Details</summary>'.render_detail($c['detail']).'</details>';
             elseif (in_array($c['name'],['SPF','DKIM','DMARC','ARC']) && is_string($c['detail'])) { if (!isset($seenAuth[$c['detail']])) echo render_detail($c['detail']); else echo '<p>See shared receiver authentication header above.</p>'; $seenAuth[$c['detail']]=true; }
             else echo render_detail($c['detail']);
             echo '</section>';
         }
-        if ($group==='Additional headers') echo '</details>';
+        if ($microsoftOpen) echo '</details>';
+        echo '</details>'; 
     }
     echo '<details><summary>Raw headers</summary><pre>'.h($r['headers']).'</pre></details>';
 } elseif ($status==='pending') echo '<p>Send your email now using the exact subject shown above. This page refreshes every five seconds.</p>';

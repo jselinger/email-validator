@@ -3,3 +3,4 @@ body{font:16px system-ui,sans-serif;background:#eef2f7;color:#172438;margin:0}ma
 .nested{padding-left:20px;margin:4px 0}.nested li{margin:4px 0}.checkhead{justify-content:flex-start;flex-wrap:wrap}
 .deliverypath {border-left:3px solid #64748b;padding-left:2rem;line-height:1.7}.deliverypath small{display:block;color:#64748b}.nested details{margin:.25rem 0}
 @media print { nav,button {display:none} main {max-width:none} .check {break-inside:avoid} body {background:white;color:black} }
+.report-group{border:1px solid #dce3ec;border-radius:8px;padding:12px;margin:12px 0}.report-group>summary{font-size:1.15rem;font-weight:650}input,select{padding:8px;margin:4px;max-width:100%}
