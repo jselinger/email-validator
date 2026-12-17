@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "^(sender\.php|upgrade-v0\.3\.8\.sql|config\.php|bootstrap\.php|validator\.php|independent\.php|native_auth\.php|gateway\.php|dmarc\.php|report\.php|enterprise\.php|audit\.php|reputation\.php|upgrade-v0\.3\.5\.sql|public_suffix_list\.dat|install\.sql|upgrade-v0\.2\.sql|README\.md)$">
+    Require all denied
+</FilesMatch>
